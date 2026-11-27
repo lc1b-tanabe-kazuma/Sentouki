@@ -172,11 +172,11 @@ void GameScene::Update() {
 	// 現在照準が合っている敵を取得
 	Ray ray = aim_->GetRayFromMouse();
 
-	std::list<Enemy*> targets =
-		FindLockOnEnemies(ray);
+	std::list<LockOnTarget*> targets =
+		FindLockOnTargets(ray);
 
 	// ロックオン対象に追加
-	for(Enemy* target : targets) {
+	for(LockOnTarget* target : targets) {
 
 		// すでに一度ロックオンされている敵は対象外
 		if(target->IsLockedOn()) {
@@ -386,51 +386,19 @@ void GameScene::UpdateEnemyPopcomand() {
 }
 
 // ロックオンしている敵を取得
-std::list<Enemy*> GameScene::FindLockOnEnemies(const Ray& ray) {
+std::list<LockOnTarget*> GameScene::FindLockOnTargets(const Ray& ray) {
 
-	std::list<Enemy*> targets;
+	std::list<LockOnTarget*> targets;
 
-	// レイから敵までの許容距離
 	const float lockOnRange = 3.0f;
 
+	// 敵を判定
 	for(Enemy* enemy : enemies_) {
-
-		// 死んでいる敵は対象外
-		if(enemy->IsDead()) {
-			continue;
-		}
-
-		Vector3 enemyPos = enemy->GetWorldPosition();
-
-		// レイの始点から敵へのベクトル
-		Vector3 toEnemy =
-			enemyPos - ray.origin;
-
-		// レイ方向に対して敵がどれくらい先にいるか
-		float distance =
-			Dot(toEnemy, ray.direction);
-
-		// カメラより後ろにいる敵は無視
-		if(distance < 0.0f) {
-			continue;
-		}
-
-		// レイ上の最近点
-		Vector3 closestPoint =
-			ray.origin + ray.direction * distance;
-
-		// レイから敵までの距離
-		Vector3 difference =
-			enemyPos - closestPoint;
-
-		float distanceFromRay =
-			Length(difference);
-
-		// レイから一定距離以内ならロックオン候補
-		if(distanceFromRay <= lockOnRange) {
-			targets.push_back(enemy);
-		}
+		CheckLockOnTarget(enemy, ray, targets, lockOnRange);
 	}
+
+	// ボスを判定
+	CheckLockOnTarget(boss_, ray, targets, lockOnRange);
 
 	return targets;
 }
@@ -446,6 +414,44 @@ bool GameScene::IsLockOnTarget(Enemy* enemy) const {
 	}
 
 	return false;
+}
+
+void GameScene::CheckLockOnTarget(
+	LockOnTarget* target,
+	const Ray& ray,
+	std::list<LockOnTarget*>& targets,
+	float lockOnRange) {
+
+	// 死んでいる対象は無視
+	if(target == nullptr || target->IsDead()) {
+		return;
+	}
+
+	Vector3 targetPos = target->GetWorldPosition();
+
+	// レイの始点から対象までのベクトル
+	Vector3 toTarget = targetPos - ray.origin;
+
+	// レイ方向に対して対象がどれくらい先にいるか
+	float distance = Dot(toTarget, ray.direction);
+
+	// カメラより後ろにいる対象は無視
+	if(distance < 0.0f) {
+		return;
+	}
+
+	// レイ上の最近点
+	Vector3 closestPoint = ray.origin + ray.direction * distance;
+
+	// レイから対象までの距離
+	Vector3 difference = targetPos - closestPoint;
+
+	float distanceFromRay = Length(difference);
+
+	// 一定距離以内ならロックオン候補
+	if(distanceFromRay <= lockOnRange) {
+		targets.push_back(target);
+	}
 }
 
 // 当たり判定処理
@@ -498,11 +504,6 @@ void GameScene::OnCollision() {
 		// プレイヤーの弾の座標を取得
 		for(EnemyBullet* enemyBullet : enemy->GetBullets()) {
 
-			// ロックオンしていない敵は弾が当たらない
-			if(!IsLockOnTarget(enemy)) {
-				continue;
-			}
-
 			posB = enemyBullet->GetPosition();
 			if(IsCollision(posA, player_->GetRadius(), posB, enemyBullet->GetRadius())) {
 
@@ -524,6 +525,25 @@ void GameScene::OnCollision() {
 				enemyBullet->OnCollision();
 				player_->OnCollision();
 			}
+		}
+	}
+
+	// ボスとプレイヤーの弾の当たり判定
+	posA = boss_->GetWorldPosition();
+
+	// プレイヤーの弾を取得
+	for(PlayerBullet* bullet : playerBullets) {
+		// プレイヤーの弾の座標を取得
+		posB = bullet->GetPosition();
+		// ボスに弾が当たったか判定
+		if(IsCollision(posA, boss_->GetRadius(), posB, bullet->GetRadius())) {
+			// ---- 通常弾 ----
+			bullet->OnCollision();
+			boss_->OnCollosion(1);
+			// スコア加算
+			score_ += 100;
+			// ---- ヒット音の再生 ----
+			Audio::GetInstance()->PlayWave(hitSoundHandle_, false, 0.5f);
 		}
 	}
 }

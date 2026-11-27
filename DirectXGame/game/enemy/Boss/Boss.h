@@ -2,10 +2,11 @@
 #include "KamataEngine.h"
 #include "input/Input.h"
 #include <list>
+#include "LockOnTarget/LockOnTarget.h"
 
 class Player;
 
-class Boss {
+class Boss : public LockOnTarget {
 public:
 	// 初期化
 	void Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera);

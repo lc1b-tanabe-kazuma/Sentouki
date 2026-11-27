@@ -2,11 +2,12 @@
 #include "KamataEngine.h"
 #include "EnemyBullet.h"
 #include <list>
+#include "LockOnTarget/LockOnTarget.h"
 
 // 前方宣言
 class Player;
 
-class Enemy {
+class Enemy : public LockOnTarget {
 public:
 	void Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera, KamataEngine::Model* bulletModel, Player* player);
 	void Update();

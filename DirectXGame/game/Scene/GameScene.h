@@ -3,13 +3,14 @@
 #include "engine/sceneEngine/SceneBase.h"
 #include "UI/Aim.h"
 #include "player/Player.h"
-#include "enemy/Enemy.h"
+#include "Enemy.h"
 #include "Skydome/Skydome.h"
 #include "Grand/Ground.h"
 #include "UI/LockOnMark.h"
 #include "UI/DrawNumber.h"
 #include "Boss/Boss.h"
 #include "Stage/StageClearCondition.h"
+#include "LockOnTarget/LockOnTarget.h"
 
 using namespace KamataEngine;
 
@@ -43,12 +44,21 @@ public:
 	// 敵が全員WAITコマンドの時間が0になっていてかつ全員デリートされたか
 	bool IsAllEnemiesWaited() const { return enemies_.empty() && !isWaiting_ && enemyPopComands.eof(); }
 
+	// 
 	void OnCollision();
 
-	std::list<Enemy*> FindLockOnEnemies(const Ray& ray);
+	// ロックオンしている敵を取得
+	std::list<LockOnTarget*> FindLockOnTargets(const Ray& ray);
 
 	// 敵のロックオンしてるか
-	bool IsLockOnTarget(Enemy* enemy) const;
+	bool IsLockOnTarget(LockOnTarget* target) const;
+
+	void CheckLockOnTarget(
+		LockOnTarget* target,
+		const Ray& ray,
+		std::list<LockOnTarget*>& targets,
+		float lockOnRange
+	);
 
 private:
 
@@ -73,10 +83,10 @@ private:
 	std::list<Enemy*> enemies_;
 	KamataEngine::Model* modelEnemy_ = nullptr;
 
-	// ロックオンしている敵
-	std::list<Enemy*> lockOnTargets_;
+	// ロックオンしている対象
+	std::list<LockOnTarget*> lockOnTargets_;
 
-	// ロックマンマーク
+	// ロックオンマーク
 	KamataEngine::Model* modelLockOn_ = nullptr;
 	std::list<LockOnMark*> lockOnMarks_;
 
