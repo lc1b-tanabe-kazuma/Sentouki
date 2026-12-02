@@ -15,7 +15,7 @@ public:
 	~Enemy();
 
 	// ワールド座標を取得
-	KamataEngine::Vector3 GetWorldPosition() const;
+	KamataEngine::Vector3 GetWorldPosition() const override;
 
 	//
 	float GetRadius() { return kRadius; }
@@ -29,7 +29,10 @@ public:
 	// 画面外に出たかどうか
 	bool IsOut() { return isOut_; }
 
-	bool IsDead() { return isDead_; }
+	// 死亡しているか
+	bool IsDead() const override {
+		return isDead_;
+	}
 
 	// 画面外に出た時にデリートする
 	void OutFlag();
@@ -38,12 +41,12 @@ public:
 	void OnCollision() { isDead_ = true; }
 
 	// ロックオン済みか取得
-	bool IsLockedOn() const {
+	bool IsLockedOn() const override {
 		return isLockedOn_;
 	}
 
 	// ロックオン状態を設定
-	void SetLockedOn(bool isLockedOn) {
+	void SetLockedOn(bool isLockedOn) override {
 		isLockedOn_ = isLockedOn;
 	}
 

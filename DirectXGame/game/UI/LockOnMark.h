@@ -2,13 +2,13 @@
 #include "KamataEngine.h"
 
 // 前方宣言
-class Enemy;
+class LockOnTarget;
 
 class LockOnMark {
 public:
 
 	// 初期化
-    void Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera, Enemy* target);
+    void Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera, LockOnTarget* target);
    
 	// 更新
     void Update();
@@ -16,7 +16,7 @@ public:
 	// 描画
     void Draw();
 
-    Enemy* GetTarget() const {
+    LockOnTarget* GetTarget() const {
         return target_;
     }
 
@@ -34,5 +34,5 @@ private:
 	float offset_ = 5.0f;
 
     //
-    Enemy* target_ = nullptr;
+    LockOnTarget* target_ = nullptr;
 };

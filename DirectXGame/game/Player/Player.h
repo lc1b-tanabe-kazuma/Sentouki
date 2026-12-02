@@ -16,7 +16,7 @@ public:
 
 	void Move();
 
-	void Attack(Enemy* target);
+	void Attack(LockOnTarget* target);
 
 	// ワールド座標を取得
 	KamataEngine::Vector3 GetWorldPosition() const;
@@ -37,6 +37,8 @@ public:
 
 		return currentState_ && currentState_->IsInvincible();
 	}
+
+	void ClearBulletTarget(LockOnTarget* target);
 
 	~Player();
 
