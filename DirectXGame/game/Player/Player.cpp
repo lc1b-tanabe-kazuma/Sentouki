@@ -38,6 +38,13 @@ void Player::OnCollision() {
 	}
 }
 
+// 敵が削除されたときに呼び出される
+void Player::ClearBulletTarget(LockOnTarget* target) { 
+	for(PlayerBullet* bullet : bullets_) {
+		bullet->ClearTarget(target);
+	}
+}
+
 Player::~Player() {
 	// 弾の解放
 	for(PlayerBullet* bullet : bullets_) {
@@ -124,7 +131,7 @@ void Player::Move() {
 	WorldTransformUpdate(worldTransform_);
 }
 
-void Player::Attack(Enemy* target) {
+void Player::Attack(LockOnTarget* target) {
 
 	// 弾を生成
 	PlayerBullet* newBullet = new PlayerBullet();

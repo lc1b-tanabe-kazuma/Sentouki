@@ -2,10 +2,11 @@
 #include "KamataEngine.h"
 #include "input/Input.h"
 #include <list>
+#include "LockOnTarget/LockOnTarget.h"
 
 class Player;
 
-class Boss {
+class Boss : public LockOnTarget {
 public:
 	// 初期化
 	void Initialize(KamataEngine::Model* model, KamataEngine::Camera* camera);
@@ -28,14 +29,26 @@ public:
 	const float& GetRadius() const { return kRadius; }
 
 	// デスフラグ取得
-	bool IsDead() const { return isDead_; }
+	bool IsDead() const override {
+		return isDead_;
+	}
+
+	// ワールド座標を取得
+	KamataEngine::Vector3 GetWorldPosition() const override;
+
+	// ロックオン済みか取得
+	bool IsLockedOn() const override {
+		return isLockedOn_;
+	}
+
+	// ロックオン状態を設定
+	void SetLockedOn(bool isLockedOn) override {
+		isLockedOn_ = isLockedOn;
+	}
 
 	int GetHP() { return bossHp_; }
 
 	int GetMaxHP() { return maxBossHp_; }
-
-	// ワールド座標を取得
-	KamataEngine::Vector3 GetWorldPosition() const;
 
 	// プレイヤーのセッター
 	void SetPlayer(Player* player) { player_ = player; }
@@ -76,4 +89,7 @@ private:
 
 	// プレイヤー
 	Player* player_ = nullptr;
+
+	// ロックオン状態
+	bool isLockedOn_ = false;
 };

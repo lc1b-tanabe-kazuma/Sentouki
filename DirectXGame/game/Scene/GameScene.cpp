@@ -52,6 +52,9 @@ GameScene::~GameScene() {
 
 void GameScene::Initialize() {
 
+	// ステージ番号を設定
+	StageNumber_ = SceneManager::GetInstance()->GetStage();
+
 	// カメラの初期化
 	camera_.Initialize();
 
@@ -74,10 +77,16 @@ void GameScene::Initialize() {
 	// 敵のロックマンマークモデル
 	modelLockOn_ = Model::CreateFromOBJ("mark", true);
 
-	// ボスモデル
-	modelBoss_ = Model::CreateFromOBJ("enemy", true);
-	boss_ = new Boss();
-	boss_->Initialize(modelBoss_, &camera_);
+	// ボスが出現するステージ
+	if(StageNumber_ == 1) {
+
+		// ボスモデル
+		modelBoss_ = Model::CreateFromOBJ("enemy", true);
+		boss_ = new Boss();
+		boss_->Initialize(modelBoss_, &camera_);
+
+		OutputDebugStringA("Boss Initialize OK\n");
+	}
 
 	// 天球
 	modelSkydome_ = Model::CreateFromOBJ("skydome", true);
@@ -113,9 +122,6 @@ void GameScene::Initialize() {
 	// プレイヤー被弾音のロード
 	damageSoundHandle_ = Audio::GetInstance()->LoadWave("audio/SE/hidan.wav");
 
-	// ステージ番号を設定
-	StageNumber_ = SceneManager::GetInstance()->GetStage();
-
 	// クリア条件の設定
 	switch(StageNumber_) {
 	case 0:
@@ -128,6 +134,7 @@ void GameScene::Initialize() {
 	}
 }
 
+// ゲームシーンの更新
 void GameScene::Update() {
 
 	enemies_.remove_if([this](Enemy* enemy) {
@@ -149,6 +156,9 @@ void GameScene::Update() {
 
 				return false;
 				});
+
+			// プレイヤーの弾のターゲットをクリア
+			player_->ClearBulletTarget(enemy);
 
 			delete enemy;
 			return true;
@@ -172,11 +182,11 @@ void GameScene::Update() {
 	// 現在照準が合っている敵を取得
 	Ray ray = aim_->GetRayFromMouse();
 
-	std::list<Enemy*> targets =
-		FindLockOnEnemies(ray);
+	std::list<LockOnTarget*> targets =
+		FindLockOnTargets(ray);
 
 	// ロックオン対象に追加
-	for(Enemy* target : targets) {
+	for(LockOnTarget* target : targets) {
 
 		// すでに一度ロックオンされている敵は対象外
 		if(target->IsLockedOn()) {
@@ -205,8 +215,8 @@ void GameScene::Update() {
 	// 攻撃する時
 	if(aim_->IsAttac()) {
 
-		// ロックオンした敵すべてに弾を発射
-		for(Enemy* target : lockOnTargets_) {
+		// ロックオンした対象すべてに弾を発射
+		for(LockOnTarget* target : lockOnTargets_) {
 			player_->Attack(target);
 		}
 
@@ -234,7 +244,9 @@ void GameScene::Update() {
 	player_->Update();
 
 	// ボスの更新
-	boss_->Update();
+	if(boss_ != nullptr) {
+		boss_->Update();
+	}
 
 	// 当たり判定
 	OnCollision();
@@ -386,66 +398,72 @@ void GameScene::UpdateEnemyPopcomand() {
 }
 
 // ロックオンしている敵を取得
-std::list<Enemy*> GameScene::FindLockOnEnemies(const Ray& ray) {
+std::list<LockOnTarget*> GameScene::FindLockOnTargets(const Ray& ray) {
 
-	std::list<Enemy*> targets;
+	std::list<LockOnTarget*> targets;
 
-	// レイから敵までの許容距離
 	const float lockOnRange = 3.0f;
 
+	// 敵を判定
 	for(Enemy* enemy : enemies_) {
+		CheckLockOnTarget(enemy, ray, targets, lockOnRange);
+	}
 
-		// 死んでいる敵は対象外
-		if(enemy->IsDead()) {
-			continue;
-		}
-
-		Vector3 enemyPos = enemy->GetWorldPosition();
-
-		// レイの始点から敵へのベクトル
-		Vector3 toEnemy =
-			enemyPos - ray.origin;
-
-		// レイ方向に対して敵がどれくらい先にいるか
-		float distance =
-			Dot(toEnemy, ray.direction);
-
-		// カメラより後ろにいる敵は無視
-		if(distance < 0.0f) {
-			continue;
-		}
-
-		// レイ上の最近点
-		Vector3 closestPoint =
-			ray.origin + ray.direction * distance;
-
-		// レイから敵までの距離
-		Vector3 difference =
-			enemyPos - closestPoint;
-
-		float distanceFromRay =
-			Length(difference);
-
-		// レイから一定距離以内ならロックオン候補
-		if(distanceFromRay <= lockOnRange) {
-			targets.push_back(enemy);
-		}
+	// ボスを判定
+	if(boss_ != nullptr) {
+		CheckLockOnTarget(boss_, ray, targets, lockOnRange);
 	}
 
 	return targets;
 }
 
 // 敵がロックオン対象かどうかを判定
-bool GameScene::IsLockOnTarget(Enemy* enemy) const {
-
-	// ロックオン対象のリストに敵が含まれているかを確認
-	for(Enemy* target : lockOnTargets_) {
-		if(target == enemy) {
+bool GameScene::IsLockOnTarget(LockOnTarget* target) const {
+	for(LockOnTarget* lockOnTarget : lockOnTargets_) {
+		if(lockOnTarget == target) {
 			return true;
 		}
 	}
-
 	return false;
+}
+
+// ロックオン対象かどうかを判定してリストに追加
+void GameScene::CheckLockOnTarget(
+	LockOnTarget* target,
+	const Ray& ray,
+	std::list<LockOnTarget*>& targets,
+	float lockOnRange) {
+
+	// 死んでいる対象は無視
+	if(target == nullptr || target->IsDead()) {
+		return;
+	}
+
+	Vector3 targetPos = target->GetWorldPosition();
+
+	// レイの始点から対象までのベクトル
+	Vector3 toTarget = targetPos - ray.origin;
+
+	// レイ方向に対して対象がどれくらい先にいるか
+	float distance = Dot(toTarget, ray.direction);
+
+	// カメラより後ろにいる対象は無視
+	if(distance < 0.0f) {
+		return;
+	}
+
+	// レイ上の最近点
+	Vector3 closestPoint = ray.origin + ray.direction * distance;
+
+	// レイから対象までの距離
+	Vector3 difference = targetPos - closestPoint;
+
+	float distanceFromRay = Length(difference);
+
+	// 一定距離以内ならロックオン候補
+	if(distanceFromRay <= lockOnRange) {
+		targets.push_back(target);
+	}
 }
 
 // 当たり判定処理
@@ -498,11 +516,6 @@ void GameScene::OnCollision() {
 		// プレイヤーの弾の座標を取得
 		for(EnemyBullet* enemyBullet : enemy->GetBullets()) {
 
-			// ロックオンしていない敵は弾が当たらない
-			if(!IsLockOnTarget(enemy)) {
-				continue;
-			}
-
 			posB = enemyBullet->GetPosition();
 			if(IsCollision(posA, player_->GetRadius(), posB, enemyBullet->GetRadius())) {
 
@@ -526,6 +539,45 @@ void GameScene::OnCollision() {
 			}
 		}
 	}
+
+	// ボスとプレイヤーの弾の当たり判定
+	if(boss_ != nullptr) {
+		posA = boss_->GetWorldPosition();
+
+		// プレイヤーの弾を取得
+		for(PlayerBullet* bullet : playerBullets) {
+			// プレイヤーの弾の座標を取得
+			posB = bullet->GetPosition();
+			// ボスに弾が当たったか判定
+			if(IsCollision(posA, boss_->GetRadius(), posB, bullet->GetRadius())) {
+
+				// ---- 通常弾 ----
+				bullet->OnCollision();
+				boss_->OnCollosion(30);
+
+				// スコア加算
+				score_ += 100;
+
+				// ボスのロックオン状態を解除
+				boss_->SetLockedOn(false);
+
+				// ロックオン対象リストから削除
+				lockOnTargets_.remove(boss_);
+
+				// ボスのロックオンマークを削除
+				lockOnMarks_.remove_if([this](LockOnMark* mark) {
+					if(mark->GetTarget() == boss_) {
+						delete mark;
+						return true;
+					}
+					return false;
+					});
+
+				// ---- ヒット音の再生 ----
+				Audio::GetInstance()->PlayWave(hitSoundHandle_, false, 0.5f);
+			}
+		}
+	}
 }
 
 void GameScene::Draw() {
@@ -541,7 +593,11 @@ void GameScene::Draw() {
 	skydome_->Draw();
 
 	player_->Draw();
-	boss_->Draw();
+
+	if(boss_ != nullptr) {
+		// ボスの描画
+		boss_->Draw();
+	}
 
 	for(Enemy* enemy : enemies_) {
 		enemy->Draw();

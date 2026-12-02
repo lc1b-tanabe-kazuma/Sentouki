@@ -1,11 +1,11 @@
 #include "PlayerBullet.h"
 #include "MYMath.h"
 #include "imgui.h"
-#include "enemy/Enemy.h"
+#include "LockOnTarget/LockOnTarget.h"
 
 using namespace KamataEngine;
 
-void PlayerBullet::Initialize(Model* model, const Vector3& position, Vector3& velocity, Enemy* target) {
+void PlayerBullet::Initialize(Model* model, const Vector3& position, Vector3& velocity, LockOnTarget* target) {
 
 	// NULLポインタのチェック
 	assert(model);
@@ -31,46 +31,40 @@ void PlayerBullet::Initialize(Model* model, const Vector3& position, Vector3& ve
 
 void PlayerBullet::Update() {
 
+	// すでに消滅している弾は更新しない
+	if(isDead_) {
+		return;
+	}
+
 	// 時間経過で弾を消す
 	if(--deathTimer_ <= 0) {
 		isDead_ = true;
+		return;
 	}
 
 	// ロックオンしている場合
-	if(target_ != nullptr && !target_->IsDead()) {
+	if(target_ != nullptr) {
 
-		Vector3 bulletPos =
-			worldTranseform_.translation_;
+		// ターゲットが死亡していたら弾を消す
+		if(target_->IsDead()) {
+			isDead_ = true;
+			return;
+		}
 
-		Vector3 targetPos =
-			target_->GetWorldPosition();
+		// ターゲットの位置を取得
+		Vector3 bulletPos = worldTranseform_.translation_;
+		Vector3 targetPos = target_->GetWorldPosition();
 
-		// 弾 → 敵
-		Vector3 direction =
-			targetPos - bulletPos;
-
+		Vector3 direction = targetPos - bulletPos;
 		direction = Normalize(direction);
 
-		// 敵の方向へ速度を変更
-		velocity_ =
-			direction * kBulletSpeed;
+		velocity_ = direction * kBulletSpeed;
 	}
 
 	// 移動
 	worldTranseform_.translation_ += velocity_;
 
-	// 行列を定数バッファに転送
 	WorldTransformUpdate(worldTranseform_);
-
-#ifdef DEBUG
-	// デバッグ用表示
-	ImGui::Begin("Player Bullet");
-	ImGui::Text("position");
-	ImGui::Text("x: %.2f", worldTranseform_.translation_.x);
-	ImGui::Text("y: %.2f", worldTranseform_.translation_.y);
-	ImGui::Text("z: %.2f", worldTranseform_.translation_.z);
-	ImGui::End();
-#endif // DEBUG
 }
 
 void PlayerBullet::Draw(const Camera& camera) {

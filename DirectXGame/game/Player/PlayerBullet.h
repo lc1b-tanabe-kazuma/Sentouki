@@ -2,12 +2,15 @@
 #include "KamataEngine.h"
 
 // 前方宣言
-class Enemy;
+class LockOnTarget;
 
 class PlayerBullet {
 public:
-	void Initialize(KamataEngine::Model* model, const KamataEngine::Vector3& position, KamataEngine::Vector3& velocity,Enemy* target);
 
+	// 初期化
+	void Initialize(KamataEngine::Model* model, const KamataEngine::Vector3& position, KamataEngine::Vector3& velocity, LockOnTarget* target);
+
+	// 更新
 	void Update();
 
 	void Draw(const KamataEngine::Camera& camera);
@@ -25,8 +28,16 @@ public:
 	// スケール設定
 	void setScale(const KamataEngine::Vector3& scale) { worldTranseform_.scale_ = scale; }
 
-	Enemy* GetTarget() const {
+	LockOnTarget* GetTarget() const {
 		return target_;
+	}
+
+	// ターゲットが削除されるときに呼び出す
+	void ClearTarget(LockOnTarget* target) {
+		if(target_ == target) {
+			target_ = nullptr;
+			isDead_ = true;
+		}
 	}
 
 private:
@@ -52,7 +63,7 @@ private:
 	const float kRadius = 1.0f;
 
 	// 目標の敵
-	Enemy* target_ = nullptr;
+	LockOnTarget* target_ = nullptr;
 
 	// 弾の速度
 	const float kBulletSpeed = 0.5f;

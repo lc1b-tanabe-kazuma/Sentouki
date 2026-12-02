@@ -1,11 +1,11 @@
 #include "LockOnMark.h"
 #include "MYMath.h"
-#include "enemy/Enemy.h"
+#include "LockOnTarget/LockOnTarget.h"
 #include <numbers>
 
 using namespace KamataEngine;
 
-void LockOnMark::Initialize(Model* model, Camera* camera, Enemy* target) {
+void LockOnMark::Initialize(Model* model, Camera* camera, LockOnTarget* target) {
 	model_ = model;
 	camera_ = camera;
 	target_ = target;
