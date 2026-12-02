@@ -39,7 +39,7 @@ void Player::OnCollision() {
 }
 
 // 敵が削除されたときに呼び出される
-void Player::ClearBulletTarget(LockOnTarget* target) { 
+void Player::ClearBulletTarget(LockOnTarget* target) {
 	for(PlayerBullet* bullet : bullets_) {
 		bullet->ClearTarget(target);
 	}
@@ -126,6 +126,12 @@ void Player::Move() {
 	worldTransform_.translation_.x = std::min(worldTransform_.translation_.x, +kMoveLimitX);
 	worldTransform_.translation_.y = std::max(worldTransform_.translation_.y, -kMoveLimitY);
 	worldTransform_.translation_.y = std::min(worldTransform_.translation_.y, kMoveLimitY);
+
+	// 前進速度
+	const float speed = 0.1f;
+
+	// Z軸方向に前進
+	worldTransform_.translation_.z += speed;
 
 	// ワールド変換行列の更新
 	WorldTransformUpdate(worldTransform_);
