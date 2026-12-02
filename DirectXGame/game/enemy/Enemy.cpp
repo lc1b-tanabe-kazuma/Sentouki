@@ -124,7 +124,12 @@ Enemy::~Enemy() {
 
 // 画面外に出た時にデリートする
 void Enemy::OutFlag() {
-	if(worldTranseform_.translation_.z <= -20.5f || worldTranseform_.translation_.x <= -40.0f || worldTranseform_.translation_.x >= 40.0f) {
+
+	// プレイヤーよりも後ろに行ったらデリートする
+	// 左右の制限は-40.0f～40.0f
+	if(worldTranseform_.translation_.z < player_->GetWorldPosition().z - 7.0f
+		|| worldTranseform_.translation_.x <= -40.0f
+		|| worldTranseform_.translation_.x >= 40.0f) {
 		isOut_ = true;
 	}
 }

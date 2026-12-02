@@ -243,9 +243,24 @@ void GameScene::Update() {
 	// プレイヤーの更新
 	player_->Update();
 
+	// カメラをプレイヤーに追従させる
+	Vector3 playerPos = player_->GetWorldPosition();
+
+	camera_.translation_ = {
+		playerPos.x,
+		playerPos.y + 5.0f,
+		playerPos.z - 30.0f
+	};
+
+	camera_.UpdateMatrix();
+
 	// ボスの更新
 	if(boss_ != nullptr) {
 		boss_->Update();
+
+		boss_->SetPosition(
+			Vector3(0.0f, -10.0f, playerPos.z + 50.0f)
+		);
 	}
 
 	// 当たり判定
@@ -370,7 +385,12 @@ void GameScene::UpdateEnemyPopcomand() {
 			// 敵を発生させる
 			Enemy* newEnemies = new Enemy();
 			newEnemies->Initialize(modelEnemy_, &camera_, modelBullet_, player_);
-			newEnemies->SetPosition(Vector3(x, y, z));
+
+			// プレイヤーのZ座標を取得して敵のZ座標に加算
+			float playerZ = player_->GetWorldPosition().z + 5.0f;
+			newEnemies->SetPosition(
+				Vector3(x, y, playerZ + z)
+			);
 			newEnemies->SetMoveVector(Vector3(vx, vy, vz));
 
 			enemies_.push_back(newEnemies);

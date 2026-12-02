@@ -53,6 +53,11 @@ public:
 	// プレイヤーのセッター
 	void SetPlayer(Player* player) { player_ = player; }
 
+	// 座標のせッター
+	void SetPosition(const KamataEngine::Vector3& position) {
+		worldTranseform_.translation_ = position;
+	}
+
 	// デストラクタ
 	~Boss();
 
