@@ -1,7 +1,7 @@
 #include "SceneManager.h"
-#include "Scene/GameScene.h"
-#include "Scene/Title/GameTitle.h"
-#include "Scene/GameClear.h"
+#include "GameScene.h"
+#include "GameTitle.h"
+#include "GameClear.h"
 
 using namespace std;
 using namespace KamataEngine;
