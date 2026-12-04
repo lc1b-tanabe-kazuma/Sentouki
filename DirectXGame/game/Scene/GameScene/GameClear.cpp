@@ -1,4 +1,4 @@
-#include "scene/GameClear.h"
+#include "GameClear.h"
 #include "MyMath.h"
 #include "engine/sceneEngine/SceneManager.h"
 

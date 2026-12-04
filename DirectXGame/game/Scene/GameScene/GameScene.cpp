@@ -1,5 +1,5 @@
 #define NOMINMAX
-#include "Scene/GameScene.h"
+#include "GameScene.h"
 #include "engine/sceneEngine/SceneManager.h"
 #include <algorithm>
 #include <array>
